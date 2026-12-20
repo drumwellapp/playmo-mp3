@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-visual">
+<title>PlayMo</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0a120f;color:#eafff3;font:16px system-ui,sans-serif;height:100dvh;overflow:hidden}
+.app{max-width:760px;margin:auto;height:100dvh;display:flex;flex-direction:column;padding:18px 18px 0}
+header{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+.logo{width:50px;height:50px;border-radius:50%;background:#7dffc4;color:#062016;display:flex;align-items:center;justify-content:center;font-size:22px}
+h1{font-size:27px;margin:0}.sub{color:#8fb8a6;font-size:13px;white-space:nowrap}
+.plus{margin-left:auto;width:54px;height:54px;border-radius:50%;border:1px solid #234237;background:#12201a;color:#7dffc4;font-size:30px}
+.scroll{flex:1;overflow-y:auto;padding-bottom:190px}
+.row{display:flex;align-items:center;gap:8px;padding:13px 2px;border-bottom:1px solid #234237;cursor:pointer;background:#0a120f}
+.row b{font-size:21px;display:block}.row small{color:#8fb8a6;font-size:14px}
+.info{flex:1;min-width:0}.info b,.info small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.playbtn{width:40px;height:40px;border-radius:50%;border:0;background:#7dffc4;color:#062016;font-size:15px;flex-shrink:0}
+.dots{width:34px;height:44px;display:flex;align-items:center;justify-content:center;font-size:22px;touch-action:none;user-select:none;-webkit-user-select:none;flex-shrink:0}
+.row.drag{opacity:.6;background:#153529}
+.clear{margin:10px 0;padding:14px;border-radius:16px;background:#12201a;border:1px solid #234237;color:#7dffc4;font-size:17px;font-weight:700;width:100%}
+.player{position:fixed;left:20px;right:20px;bottom:12px;max-width:720px;margin:auto;z-index:5;transition:.25s;background:#10241b;border:1px solid #2a6b50;border-radius:16px;padding:8px 12px}
+.now{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:6px;font-size:14px}
+.now small{display:block;color:#8fb8a6;font-weight:400}audio{width:100%}
+.controls{display:flex;gap:8px;margin-top:6px}.controls button{flex:1;padding:7px;border:0;border-radius:10px;background:#183028;color:#eafff3;font-weight:700;font-size:13px}
+.back{background:none;border:0;color:#7dffc4;font-size:17px;font-weight:700;text-align:left;padding:0 0 12px}
+.empty{color:#8fb8a6;text-align:center;padding:48px 16px}
+.searchwrap{position:relative;margin-bottom:8px}
+#mainSearch{width:100%;padding:13px 44px 13px 16px;border-radius:14px;border:1px solid #234237;background:#12201a;color:#fff;font-size:16px;outline:none}
+#clearSearch,#clearLib{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:32px;height:32px;border:0;border-radius:50%;background:#234237;color:#7dffc4;font-size:15px}
+  #clearLib{background:#3d3d3d;color:#fff}
+body.kb .player{transform:translateY(220px)}
+.modal{position:fixed;inset:0;background:#111;z-index:9;display:none;flex-direction:column;padding:18px 18px 14px}
+.modal.open{display:flex}
+.mhead{display:flex;align-items:center;gap:12px}.mhead h2{font-size:30px;margin:0;color:#fff}
+.x{margin-left:auto;width:46px;height:46px;border-radius:50%;border:0;background:#262626;color:#fff;font-size:22px}
+.search{margin:20px 0 12px;width:100%;padding:16px 20px;border-radius:999px;border:0;background:#2b2b2b;color:#fff;font-size:17px;outline:none}
+.count{color:#aaa;font-size:14px;margin-bottom:8px}
+#songRows{padding-bottom:8px}
+#songRows .row{background:#111;border-bottom:1px solid #2d2d2d;padding:9px 2px}#songRows .row b{font-size:21px;font-weight:470;color:#fff}
+#songRows .row small{color:#999;font-size:12.8px}
+.chk{width:40px;height:40px;border-radius:10px;border:2px solid #777;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;background:transparent;color:#fff}
+.chk.on{background:#1a7a43;border-color:#1a7a43}
+.custom{margin:12px 0;padding:17px;border:1.5px dashed #555;border-radius:14px;background:#181818;color:#fff;font-size:18px;font-weight:700;width:100%}
+.done{padding:18px;border:0;border-radius:14px;background:#145c33;color:#fff;font-size:20px;font-weight:800;width:100%}
+</style></head><body>
+<div class="app">
+<header><div class="logo">▶</div><div><h1 id="title">PlayMo</h1><div class="sub" id="sub">Play Music • Drumwell App®</div></div>
+<button class="plus" id="plus">+</button></header>
+<button class="back" id="back" hidden>‹ Playlists</button>
+<div class="searchwrap"><input id="mainSearch" placeholder="Search..."><button id="clearSearch" hidden>✕</button></div>
+<div class="scroll" id="rows"></div>
+<div class="player"><div class="now" id="now">no music<small>Tap ▶</small></div>
+<audio id="audio" controls playsinline preload="auto"></audio>
+<div class="controls"><button id="prev">⏮ Prev</button><button id="next">Next ⏭</button><button id="shuffle">Shuffle</button></div></div>
+</div>
+
+<div class="modal" id="modal">
+<div class="mhead"><span style="font-size:29px">🎵</span><h2>Songs</h2><button class="x" id="close">✕</button></div>
+<div class="searchwrap"><input class="search" id="search" placeholder="🔍 Search song or artist..."><button id="clearLib" hidden>✕</button></div><div class="count" id="count"></div>
+<div class="scroll" id="songRows"></div>
+<button class="custom" id="custom" style="display:none">+ Add Custom Song...</button><button class="done" id="done">Done ✓</button>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let library=JSON.parse(localStorage.getItem('playmoLibrary')||'[]');;
+let def=[["Drive Beats","Bro Chops"],["Trap","Beats"],["Chops","Beats"],["Shuffles","Beats"],["Rolling Rock","Rolling Rock"],["Rock","Rock"],["Neo Soul Funk","Neo Soul"]]
+.map((x,i)=>({id:'p'+i,name:x[0],sub:x[1],songIds:[]}));
+let lists=JSON.parse(localStorage.getItem('playmoLists')||'null');if(!lists||!lists.length)lists=def;
+let openId=null,queue=[],cur=-1,shuffle=false;
+const save=()=>{localStorage.setItem('playmoLibrary',JSON.stringify(library));localStorage.setItem('playmoLists',JSON.stringify(lists));};
+[['3-daqat','3 Daqat Dousra','Carolina Karam','https://cdn.jsdelivr.net/gh/drumwellapp/playmo-mp3@main/music/3-daqat-dousra-carolina-karam.mp3'],['after-all','After All These Years','Journey','https://cdn.jsdelivr.net/gh/drumwellapp/playmo-mp3@main/music/after-all-these-years-journey.mp3'],['small-things','All The Small Things','blink-182','https://cdn.jsdelivr.net/gh/drumwellapp/playmo-mp3@main/music/all-the-small-things-blink-182.mp3'],['baby-i-love','Baby I Love Your Way','Big Mountain','https://cdn.jsdelivr.net/gh/drumwellapp/playmo-mp3@main/music/baby-i-love-your-way-big-mountain.mp3'],['beautiful','Beautiful Things','Benson Boone','https://cdn.jsdelivr.net/gh/drumwellapp/playmo-mp3@main/music/beautiful-things-benson-boone.mp3'],['black-velvet','Black Velvet','Alannah Myles','https://cdn.jsdelivr.net/gh/drumwellapp/playmo-mp3@main/music/black-velvet-alannah-myles.mp3'],['breakeven','Breakeven','The Script','https://cdn.jsdelivr.net/gh/drumwellapp/playmo-mp3@main/music/breakeven-the-script.mp3'],['carino-brutal','Cariño Brutal','Slapshock','https://cdn.jsdelivr.net/gh/drumwellapp/playmo-mp3@main/music/carino-brutal-slapshock.mp3'],['changes','Changes','Black Sabbath','https://cdn.jsdelivr.net/gh/drumwellapp/playmo-mp3@main/music/changes-black-sabbath.mp3'],['crazier','Crazier','Taylor Swift','https://cdn.jsdelivr.net/gh/drumwellapp/playmo-mp3@main/music/crazier-taylor-swift.mp3'],['crazy-in-love','Crazy In Love','Beyoncé','https://cdn.jsdelivr.net/gh/drumwellapp/playmo-mp3@main/music/crazy-in-love-beyonce.mp3'],['to-love-you-more','To Love You More','Céline Dion','https://cdn.jsdelivr.net/gh/drumwellapp/playmo-mp3@main/music/to-love-you-more-celine-dion.mp3'],['decode','Decode','Paramore','https://cdn.jsdelivr.net/gh/drumwellapp/playmo-mp3@main/music-batch2/decode-paramore%20.mp3'],['down-with-the-sickness','Down With The Sickness','Disturbed','https://cdn.jsdelivr.net/gh/drumwellapp/playmo-mp3@main/music-batch2/down-with-the-sickness-disturbed.mp3'],['enter-sandman','Enter Sandman','Metallica','https://cdn.jsdelivr.net/gh/drumwellapp/playmo-mp3@main/music-batch2/enter-sandman-metallica.mp3'],['highway-star','Highway Star','Deep Purple','https://cdn.jsdelivr.net/gh/drumwellapp/playmo-mp3@main/music-batch2/highway-star-deep-purple.mp3'],['shape-of-you','Shape Of You','Ed Sheeran','https://cdn.jsdelivr.net/gh/drumwellapp/playmo-mp3@main/music-batch2/shape-of-you-ed-sheeran.mp3'],['angel','Angel','Aerosmith','https://cdn.jsdelivr.net/gh/drumwellapp/playmo-mp3@main/music-batch3/angel-aerosmith.mp3'],['black-hole-sun','Black Hole Sun','Sound-Garden','https://cdn.jsdelivr.net/gh/drumwellapp/playmo-mp3@main/music-batch3/black-hole-sun-sound-garden.mp3'],['i-dont-wanna-miss-a-thing','I Dont Wanna Miss A Thing','Aerosmith','https://cdn.jsdelivr.net/gh/drumwellapp/playmo-mp3@main/music-batch3/i-dont-wanna-miss-a-thing-aerosmith.mp3'],['like-a-stone','Like A Stone','Audio-slave','https://cdn.jsdelivr.net/gh/drumwellapp/playmo-mp3@main/music-batch3/like-a-stone-audio-slave.mp3'],['stupify','Stupify','Disturbed','https://cdn.jsdelivr.net/gh/drumwellapp/playmo-mp3@main/music-batch3/stupify-disturbed.mp3'],['walk-this-way','Walk This Way','Aerosmith','https://cdn.jsdelivr.net/gh/drumwellapp/playmo-mp3@main/music-batch3/walk-this-way-aerosmith.mp3'] ,['alone','Alone','Heart','https://cdn.jsdelivr.net/gh/drumwellapp/playmo-mp3@main/music-batch5/Alone%20-%20Heart.mp3'],['celebration','Celebration','Kool and the Gang','https://cdn.jsdelivr.net/gh/drumwellapp/playmo-mp3@main/music-batch5/Celebration%20-%20Kool%20and%20the%20Gang.mp3'],['faithfully','Faithfully','Journey','https://cdn.jsdelivr.net/gh/drumwellapp/playmo-mp3@main/music-batch5/Faithfully%20-%20Journey.mp3'],['heaven','Heaven','Warrant','https://cdn.jsdelivr.net/gh/drumwellapp/playmo-mp3@main/music-batch5/Heaven%20-%20Warrant.mp3'],['lips-of-an-angel','Lips of An Angel','Hinder','https://cdn.jsdelivr.net/gh/drumwellapp/playmo-mp3@main/music-batch5/Lips%20of%20An%20Angel%20-%20Hinder.mp3'] ,['in-da-club','In Da Club','50 Cent','https://cdn.jsdelivr.net/gh/drumwellapp/playmo-mp3@main/music-batch6/In%20Da%20Club%20-%2050%20Cent.mp3'],['no-one','No One','Alicia Keys','https://cdn.jsdelivr.net/gh/drumwellapp/playmo-mp3@main/music-batch6/No%20One%20-%20Alicia%20Keys%20.mp3'],['someone-like-you','Someone Like You','Adele','https://cdn.jsdelivr.net/gh/drumwellapp/playmo-mp3@main/music-batch6/Someone%20Like%20You%20-%20Adele%20.mp3'],['thunderstruck','Thunderstruck','ACDC','https://cdn.jsdelivr.net/gh/drumwellapp/playmo-mp3@main/music-batch6/Thunderstruck%20-%20ACDC%20.mp3'],['you-outta-know','You Outta Know','Alanis Morisette','https://cdn.jsdelivr.net/gh/drumwellapp/playmo-mp3@main/music-batch6/You%20Outta%20Know%20-%20Alanis%20Morisette.mp3'],['lose-yourself','Lose Yourself','Eminem','https://cdn.jsdelivr.net/gh/drumwellapp/playmo-mp3@main/music-batch7/Lose%20Yourself%20-%20Eminem.mp3'],['love-the-way-you-lie','Love the Way You Lie','Eminem ft. Rihanna','https://cdn.jsdelivr.net/gh/drumwellapp/playmo-mp3@main/music-batch7/Love%20the%20Way%20You%20Lie%20-%20Eminem%20ft.%20Rihanna.mp3'],['right-round','Right Round','Florida','https://cdn.jsdelivr.net/gh/drumwellapp/playmo-mp3@main/music-batch7/Right%20Round%20-%20Florida.mp3'],['the-real-slim-shady','The Real Slim Shady','Eminem','https://cdn.jsdelivr.net/gh/drumwellapp/playmo-mp3@main/music-batch7/The%20Real%20Slim%20Shady%20-%20Eminem.mp3'],['welcome-to-the-jungle','Welcome to the Jungle','Guns N Roses','https://cdn.jsdelivr.net/gh/drumwellapp/playmo-mp3@main/music-batch7/Welcome%20to%20the%20Jungle%20-%20Guns%20N%20Roses.mp3'],['i-gotta-feeling','I Gotta Feeling','Black Eyed Peas','https://cdn.jsdelivr.net/gh/drumwellapp/playmo-mp3@main/music-batch%209/I%20Gotta%20Feeling%20-%20Black%20Eyed%20Peas.mp3'],['irraplaceable','Irraplaceable','Beyonce','https://cdn.jsdelivr.net/gh/drumwellapp/playmo-mp3@main/music-batch%209/Irraplaceable%20-%20Beyonce.mp3'],['staying-alive','Staying Alive','Bee Gees','https://cdn.jsdelivr.net/gh/drumwellapp/playmo-mp3@main/music-batch%209/Staying%20Alive%20-%20Bee%20Gees.mp3'],['we-didnt-start-the-fire','We Didnt Start the Fire','Billy Joel','https://cdn.jsdelivr.net/gh/drumwellapp/playmo-mp3@main/music-batch%209/We%20Didnt%20Start%20the%20Fire%20-%20Billy%20Joel.mp3'],['when-i-see-you-smile','When I See You Smile','Bad English','https://cdn.jsdelivr.net/gh/drumwellapp/playmo-mp3@main/music-batch%209/When%20I%20See%20You%20Smile%20-%20Bad%20English.mp3'],['a-thousand-years','A Thousand Years','Christina Perri','https://cdn.jsdelivr.net/gh/drumwellapp/playmo-mp3@main/music-batch%2010/A%20Thousand%20Years%20-%20Christina%20Perri.mp3'],['get-up-stand-up','Get Up Stand Up','Bob Marley','https://cdn.jsdelivr.net/gh/drumwellapp/playmo-mp3@main/music-batch%2010/Get%20Up%20Stand%20Up%20-%20Bob%20Marley.mp3'],['ill-be','I\'ll Be','Edwin McCain','https://cdn.jsdelivr.net/gh/drumwellapp/playmo-mp3@main/music-batch%2010/I%27ll%20Be%20-%20Edwin%20McCain.mp3'],['ill-make-love-to-you','I\'ll Make Love to You','Boyz 2 Men','https://cdn.jsdelivr.net/gh/drumwellapp/playmo-mp3@main/music-batch%2010/I%27ll%20Make%20Love%20to%20You%20-%20Boyz%202%20Men.mp3'],['lets-get-it-started','Let\'s Get It Started','Black Eyed Peas','https://cdn.jsdelivr.net/gh/drumwellapp/playmo-mp3@main/music-batch%2010/Let%27s%20Get%20It%20Started%20-%20Black%20Eyed%20Peas.mp3'],['you-give-love-a-bad-name','You Give Love A Bad Name','Bon Jovi','https://cdn.jsdelivr.net/gh/drumwellapp/playmo-mp3@main/music-batch%2010/You%20Give%20Love%20A%20Bad%20Name%20-%20Bon%20Jovi.mp3'],['listen-to-your-heart','Listen to your Heart','Roxette','https://cdn.jsdelivr.net/gh/drumwellapp/playmo-mp3@main/music-batch%2011/Listen%20to%20your%20Heart%20-%20Roxette.mp3'],['stay-with-me','Stay With Me','Sam Smith','https://cdn.jsdelivr.net/gh/drumwellapp/playmo-mp3@main/music-batch%2011/Stay%20With%20Me%20-%20Sam%20Smith.mp3'],['the-scientist','The Scientist','Coldplay','https://cdn.jsdelivr.net/gh/drumwellapp/playmo-mp3@main/music-batch%2011/The%20Scientist%20-%20Coldplay.mp3'],['viva-la-vida','Viva La Vida','Coldplay','https://cdn.jsdelivr.net/gh/drumwellapp/playmo-mp3@main/music-batch%2011/Viva%20La%20Vida%20-%20Coldplay.mp3'],['womanizer','Womanizer','Britney Spears','https://cdn.jsdelivr.net/gh/drumwellapp/playmo-mp3@main/music-batch%2011/Womanizer%20-%20Britney%20Spears.mp3'],['yellow','Yellow','Coldplay','https://cdn.jsdelivr.net/gh/drumwellapp/playmo-mp3@main/music-batch%2011/Yellow%20-%20Coldplay.mp3'],['back-to-black','Back To Black','Amy Winehouse','https://cdn.jsdelivr.net/gh/drumwellapp/playmo-mp3@main/music-%2014/Back%20To%20Black%20-%20Amy%20Winehouse.mp3'],['bleeding-love','Bleeding Love','Leona Lewis','https://cdn.jsdelivr.net/gh/drumwellapp/playmo-mp3@main/music-%2014/Bleeding%20Love%20-%20Leona%20Lewis.mp3'],['chasing-pavements','Chasing Pavements','Adele','https://cdn.jsdelivr.net/gh/drumwellapp/playmo-mp3@main/music-%2014/Chasing%20Pavements%20-%20Adele.mp3'],['im-with-you','I\'m with You','Avril Lavigne','https://cdn.jsdelivr.net/gh/drumwellapp/playmo-mp3@main/music-%2014/I%27m%20with%20You%20-%20Avril%20Lavigne.mp3'],['photograph','Photograph','Ed Sheeran','https://cdn.jsdelivr.net/gh/drumwellapp/playmo-mp3@main/music-%2014/Photograph%20-%20Ed%20Sheeran.mp3'],['and-justice-for-all','And Justice For All','Metallica','https://cdn.jsdelivr.net/gh/drumwellapp/playmo-mp3@main/Batch%2015A/And%20Justice%20For%20All%20-%20Metallica.mp3'],['everybody-wants-to-rule-the-world','Everybody Wants To Rule The World','Tears For Fears','https://cdn.jsdelivr.net/gh/drumwellapp/playmo-mp3@main/Batch%2015A/Everybody%20Wants%20To%20Rule%20The%20World%20-%20Tears%20For%20Fears.mp3'],['nothing-else-matters','Nothing Else Matters','Metallica','https://cdn.jsdelivr.net/gh/drumwellapp/playmo-mp3@main/Batch%2015A/Nothing%20Else%20Matters%20-%20Metallica.mp3'],['set-fire-to-the-rain','Set Fire to the Rain','Adele','https://cdn.jsdelivr.net/gh/drumwellapp/playmo-mp3@main/Batch%2015A/Set%20Fire%20to%20the%20Rain%20-%20Adele.mp3'],['take-a-bow','Take A Bow','Rihanna','https://cdn.jsdelivr.net/gh/drumwellapp/playmo-mp3@main/Batch%2015A/Take%20A%20Bow%20-%20Rihanna.mp3'],['torn','Torn','Natalie Imbruglia','https://cdn.jsdelivr.net/gh/drumwellapp/playmo-mp3@main/Batch%2015A/Torn%20-%20Natalie%20Imbruglia.mp3'],['anong-ulam-tanghali','Anong Ulam Tanghali','Pareng AI','https://raw.githubusercontent.com/drumwellapp/PlayMo-mp3-2/main/music%20A1/Anong%20Ulam%20Tanghali%20-%20Pareng%20AI.mp3'],['khapoi-kha','Khapoi Kha','Pareng AI','https://raw.githubusercontent.com/drumwellapp/PlayMo-mp3-2/main/music%20A1/Khapoi%20Kha%20-%20Pareng%20AI.mp3'],['pareng-bong-sana-all','Pareng Bong Sana All','Pareng AI','https://raw.githubusercontent.com/drumwellapp/PlayMo-mp3-2/main/music%20A1/Pareng%20Bong%20Sana%20All%20-%20Pareng%20AI.mp3'],['pareng-cris','Pareng Cris','Pareng AI','https://raw.githubusercontent.com/drumwellapp/PlayMo-mp3-2/main/music%20A1/Pareng%20Cris%20-%20Pareng%20AI.mp3'],['sahod-namen','Sahod Namen','Pareng AI','https://raw.githubusercontent.com/drumwellapp/PlayMo-mp3-2/main/music%20A1/Sahod%20Namen%20-%20Pareng%20AI.mp3'],['sapphire','Sapphire','Ed Sheeran','https://raw.githubusercontent.com/drumwellapp/PlayMo-mp3-2/main/music%20A2/Ed%20Sheeran%20-%20Sapphire%20(Lyrics).mp3'],['enter-sandman-a2','Enter Sandman','Metallica','https://raw.githubusercontent.com/drumwellapp/PlayMo-mp3-2/main/music%20A2/Enter%20Sandman%20-%20Metallica.mp3'],['the-unforgiven','The Unforgiven','Metallica','https://raw.githubusercontent.com/drumwellapp/PlayMo-mp3-2/main/music%20A2/The%20Unforgiven%20-%20Metallica.mp3'],['too-good-at-goodbyes','Too Good At Goodbyes','Sam Smith','https://raw.githubusercontent.com/drumwellapp/PlayMo-mp3-2/main/music%20A2/Too%20Good%20At%20Goodbyes%20-%20Sam%20Smith.mp3'],['total-eclipse-of-the-heart','Total Eclipse of the Heart','Bonnie Tyler','https://raw.githubusercontent.com/drumwellapp/PlayMo-mp3-2/main/music%20A2/Total%20Eclipse%20of%20the%20Heart%20-%20Bonnie%20Tyler.mp3'],['when-we-were-young','When We Were Young','Adele','https://raw.githubusercontent.com/drumwellapp/PlayMo-mp3-2/main/music%20A2/When%20We%20Were%20Young%20-%20Adele.mp3']].forEach(a=>{let ex=library.find(s=>s.id===a[0]);ex?Object.assign(ex,{title:a[1],artist:a[2],url:a[3]}):library.push({id:a[0],title:a[1],artist:a[2],bpm:'',url:a[3]})});save();fetch('https://api.github.com/repos/drumwellapp/playmo-mp3/contents/music-batch4').then(r=>r.json()).then(fs=>{fs.filter(f=>f.name.endsWith('.mp3')).forEach(f=>{let n=f.name.replace(/ ?\.mp3$/i,'');let p=n.split(' - ');let id=n.toLowerCase().replace(/[^a-z0-9]+/g,'-');let o={id,title:p[0],artist:p.slice(1).join(' - '),bpm:'',url:'https://cdn.jsdelivr.net/gh/drumwellapp/playmo-mp3@main/music-batch4/'+encodeURIComponent(f.name)};let ex=library.find(s=>s.id===id);ex?Object.assign(ex,o):library.push(o)});save();renderSongs()}).catch(()=>{});const curList=()=>lists.find(x=>x.id===openId);const songById=id=>library.find(s=>s.id===id);
+let fiveIds=['anong-ulam-tanghali','khapoi-kha','pareng-bong-sana-all','pareng-cris','sahod-namen'];lists=fiveIds.map(id=>{let s=library.find(v=>v.id==id);return{id:'song-'+id,name:s.title,sub:s.artist,songIds:[id]}});save();let ls=library.find(s=>s.id=='like-a-stone');if(ls)ls.url=ls.url.replace('audioslave.mp3','audio-slave.mp3');function render(){
+ let c=curList();
+ $('title').textContent=c?c.name:'PlayMo';
+ $('sub').textContent=c?c.songIds.length+' songs':'Music • Drumwell App®';
+ $('back').hidden=!c;
+ if(!c){
+$('rows').innerHTML=lists.length?lists.map((x,i)=>`<div class="row" data-open="${x.id}"><div class="info"><b>${esc(x.name)}</b><small>${esc(x.sub)}</small></div><button class="playbtn" data-playlist="${x.id}">▶</button><div class="dots" data-drag="${i}">⋮</div></div>`).join(''):'<div class="empty">Walang playlist.<br>Tap +</div>'; }else{
+  let songs=c.songIds.map(songById).filter(Boolean);
+  $('rows').innerHTML=songs.length?songs.map((s,i)=>`<div class="row" data-song="${i}"><div class="info"><b>${esc(s.title)}</b><small>${esc(s.artist)}${s.bpm?' • '+esc(s.bpm)+' BPM':''}</small></div><button class="playbtn" data-song="${i}">▶</button><div class="dots" data-dragsong="${i}">⋮</div></div>`).join(''):'<div class="empty">Walang kanta pa.<br>Tap + para mag-add.</div>';
+ }
+ $('rows').innerHTML+='<button class="clear" id="clear">Clear List</button>';
+ $('clear').onclick=clearList;
+ bindDrag();
+}
+function renderSongs(){
+ let c=curList()||{songIds:lists.filter(x=>x.id.startsWith('song-')).map(x=>x.id.slice(5))},q=$('search').value.toLowerCase();
+ let f=library.filter(s=>(s.title+' '+s.artist).toLowerCase().includes(q));
+ $('count').textContent=library.length+' Songs • '+c.songIds.length+' Selected in Setlist';
+ $('songRows').innerHTML=f.length?f.map(s=>{let on=c.songIds.includes(s.id);
+  return `<div class="row" data-check="${s.id}"><div class="info"><b>${esc(s.title)}</b><small>${esc(s.artist)}${s.bpm?' • '+esc(s.bpm)+' BPM':''}</small></div><div class="chk ${on?'on':''}">${on?'✓':''}</div></div>`}).join('')
+ :'<div class="empty">Walang songs sa library.<br>Tap Add Custom Song, paste mp3 link.</div>';
+}
+function playQueue(songs,i){
+ if(!songs.length){alert('Walang kanta pa dito');return;}
+ queue=songs;cur=(i+songs.length)%songs.length;let s=queue[cur];
+ $('now').innerHTML=esc(s.title)+'<small>'+esc(s.artist)+(s.bpm?' • '+esc(s.bpm)+' BPM':'')+'</small>';
+ let a=$('audio');a.src=s.url;a.load();a.play().catch(()=>{});
+}
+$('rows').onclick=e=>{
+ if(e.target.closest('.dots'))return;
+ let pl=e.target.closest('[data-playlist]');
+ if(pl){e.stopPropagation();let x=lists.find(v=>v.id===pl.dataset.playlist);playQueue(x.songIds.map(songById).filter(Boolean),0);return;}
+ let sg=e.target.closest('[data-song]');
+ if(sg){playQueue(curList().songIds.map(songById).filter(Boolean),+sg.dataset.song);return;}
+ let o=e.target.closest('[data-open]');if(o&&!o.dataset.open.startsWith('song-')){openId=o.dataset.open;render();}
+};
+$('back').onclick=()=>{openId=null;render();};
+$('plus').onclick=()=>{$('modal').classList.add('open');renderSongs();};
+$('close').onclick=$('done').onclick=()=>{$('modal').classList.remove('open');save();render();};
+$('search').oninput=e=>{$('clearLib').hidden=!e.target.value;renderSongs()};
+$('clearLib').onclick=()=>{$('search').value='';$('clearLib').hidden=true;renderSongs();$('search').focus()};$('songRows').onclick=e=>{
+ let r=e.target.closest('[data-check]');if(!r)return;let c=curList(),id=r.dataset.check;
+ if(c)c.songIds=c.songIds.includes(id)?c.songIds.filter(x=>x!==id):[...c.songIds,id];
+ else{let s=songById(id);lists=lists.some(x=>x.id=='song-'+id)?lists.filter(x=>x.id!='song-'+id):[...lists,{id:'song-'+id,name:s.title,sub:s.artist,songIds:[id]}];}
+ save();renderSongs();
+};
+$('custom').onclick=()=>{
+ let url=prompt('Paste mp3 link:');if(!url)return;
+ let title=prompt('Song title:',decodeURIComponent(url.split('/').pop().replace(/\.mp3$/i,'')));if(!title)return;
+ let artist=prompt('Artist:','')||'';
+ let bpm=prompt('BPM (optional):','')||'';
+ let s={id:'s'+Date.now(),title,artist,bpm,url};
+ library.push(s);
+ let c=curList();if(c)c.songIds.push(s.id);else lists.push({id:'song-'+s.id,name:s.title,sub:s.artist,songIds:[s.id]});
+ save();renderSongs();
+};
+function clearList(){
+ let old=document.getElementById('clearModal');if(old)old.remove();
+ let m=document.createElement('div');m.id='clearModal';
+ m.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;z-index:9999;padding:24px';
+ m.innerHTML=`<div style="background:#1c1c22;color:#fff;width:100%;max-width:320px;border-radius:18px;padding:22px;text-align:center;font-family:inherit">
+ <div style="font-size:19px;font-weight:700;margin-bottom:8px">Clear list?</div>
+ <div style="font-size:14px;opacity:.7;margin-bottom:20px">Mawawala lahat ng kanta sa list na ito.</div>
+ <div style="display:flex;gap:10px">
+ <button id="clearCancel" style="flex:1;padding:13px;border:0;border-radius:12px;background:#2c2c34;color:#fff;font-size:15px;font-weight:600">Cancel</button>
+ <button id="clearYes" style="flex:1;padding:13px;border:0;border-radius:12px;background:#e53935;color:#fff;font-size:15px;font-weight:700">Clear</button>
+ </div></div>`;
+ document.body.appendChild(m);
+ m.onclick=e=>{if(e.target===m)m.remove()};
+ document.getElementById('clearCancel').onclick=()=>m.remove();
+ document.getElementById('clearYes').onclick=()=>{
+  let c=curList();if(c)c.songIds=[];else lists=lists.filter(x=>!x.id.startsWith('song-'));
+  save();render();m.remove();
+ };
+}function clearList(){
+ let old=document.getElementById('clearModal');if(old)old.remove();
+ let m=document.createElement('div');m.id='clearModal';
+ m.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;z-index:9999;padding:24px';
+ m.innerHTML=`<div style="background:#1c1c22;color:#fff;width:100%;max-width:320px;border-radius:18px;padding:22px;text-align:center;font-family:inherit">
+ <div style="font-size:19px;font-weight:700;margin-bottom:8px">Clear list?</div>
+ <div style="font-size:14px;opacity:.7;margin-bottom:20px">Mawawala lahat ng kanta sa list na ito.</div>
+ <div style="display:flex;gap:10px">
+ <button id="clearCancel" style="flex:1;padding:13px;border:0;border-radius:12px;background:#2c2c34;color:#fff;font-size:15px;font-weight:600">Cancel</button>
+ <button id="clearYes" style="flex:1;padding:13px;border:0;border-radius:12px;background:#e53935;color:#fff;font-size:15px;font-weight:700">Clear</button>
+ </div></div>`;
+ document.body.appendChild(m);
+ m.onclick=e=>{if(e.target===m)m.remove()};
+ document.getElementById('clearCancel').onclick=()=>m.remove();
+ document.getElementById('clearYes').onclick=()=>{
+  let c=curList();if(c)c.songIds=[];else lists=lists.filter(x=>!x.id.startsWith('song-'));
+  save();render();m.remove();
+ };
+}
+$('prev').onclick=()=>{let pool=lists.map(l=>songById(l.songIds[0])).filter(Boolean);let i=pool.findIndex(s=>queue[cur]&&s.id===queue[cur].id);playQueue(pool,i-1)};
+$('next').onclick=()=>{let pool=lists.map(l=>songById(l.songIds[0])).filter(Boolean);if(!pool.length)return;let i=pool.findIndex(s=>queue[cur]&&s.id===queue[cur].id);if(shuffle&&pool.length>1){let n;do{n=Math.floor(Math.random()*pool.length)}while(n===i);playQueue(pool,n);return;}playQueue(pool,i+1)};
+$('shuffle').onclick=e=>{shuffle=!shuffle;e.target.textContent='Shuffle'+(shuffle?' ON':'');};
+$('audio').onended=()=>$('next').click();
+function bindDrag(){
+ document.querySelectorAll('.dots').forEach(d=>{
+  d.onpointerdown=e=>{
+   e.preventDefault();e.stopPropagation();
+   let isSong=d.dataset.dragsong!==undefined;
+   let from=+(isSong?d.dataset.dragsong:d.dataset.drag);
+   let start=Date.now(),moved=false,row=d.closest('.row');
+   let timer=setTimeout(()=>row.classList.add('drag'),250);
+   function move(ev){
+    if(Date.now()-start<250)return;
+    moved=true;
+    let el=document.elementFromPoint(ev.clientX,ev.clientY)?.closest('.row');
+    if(!el||el===row)return;
+    let rows=[...document.querySelectorAll('#rows .row')];
+    let to=rows.indexOf(el);if(to<0)return;
+    let arr=isSong?curList().songIds:lists;
+    let item=arr.splice(from,1)[0];arr.splice(to,0,item);from=to;save();render();bindDrag();
+   }
+   function up(){
+    clearTimeout(timer);row.classList.remove('drag');
+    document.removeEventListener('pointermove',move);
+    document.removeEventListener('pointerup',up);
+    if(!moved&&Date.now()-start<250){
+     showRemove(isSong,from,row.querySelector('b').textContent,d.getBoundingClientRect());    }
+   }
+   document.addEventListener('pointermove',move);
+   document.addEventListener('pointerup',up);
+  };
+ });
+}
+$('mainSearch').oninput=e=>{
+ let q=e.target.value.toLowerCase();
+ $('clearSearch').hidden=!q;
+ document.querySelectorAll('#rows .row').forEach(r=>{
+  r.style.display=r.textContent.toLowerCase().includes(q)?'':'none';
+ });
+};
+$('clearSearch').onclick=()=>{
+ $('mainSearch').value='';
+ $('mainSearch').dispatchEvent(new Event('input'));
+ $('mainSearch').focus();
+};
+render();
+let rm=null;
+function showRemove(isSong,from,name,anchor){
+ rm={isSong,from};let m=$('rm');
+ if(!m){
+  m=document.createElement('div');m.id='rm';
+  m.innerHTML='<button id="rmDownload">⬇ Download</button><button id="rmBtn">🗑 Remove</button>';
+  m.style.cssText='position:fixed;z-index:1000;min-width:154px;display:flex;flex-direction:column;gap:3px;padding:7px;background:#1e2b24;border:1px solid #2a6b50;border-radius:13px;box-shadow:0 8px 28px #0009';
+  document.body.appendChild(m);
+  ['rmDownload','rmBtn'].forEach(id=>$(id).style.cssText='width:100%;text-align:left;background:transparent;color:#eafff3;border:0;border-radius:8px;padding:12px 14px;font-size:15px;font-weight:650');
+  $('rmDownload').onclick=()=>{
+   const song=rm.isSong
+    ? curList()?.songIds.map(songById).filter(Boolean)[rm.from]
+    : (lists[rm.from]?.songIds||[]).map(songById).filter(Boolean)[0];
+   m.style.display='none';
+   if(!song?.url)return;
+   fetch(song.url).then(r=>{if(!r.ok)throw new Error('Download failed');return r.blob()}).then(blob=>{
+    const url=URL.createObjectURL(blob),a=document.createElement('a');
+    a.href=url;a.download=(song.title+' - '+song.artist+'.mp3').replace(/[\\/:*?"<>|]/g,'_');
+    document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
+   }).catch(()=>window.open(song.url,'_blank'));
+  };
+  $('rmBtn').onclick=()=>{
+   if(rm.isSong)curList().songIds.splice(rm.from,1);else lists.splice(rm.from,1);
+   m.style.display='none';save();render();
+  };
+  document.addEventListener('pointerdown',e=>{if(m.style.display!=='none'&&!m.contains(e.target)&&!e.target.closest('.dots'))m.style.display='none';});
+ }
+ $('rmDownload').style.display='block';
+ const rect=anchor||{left:window.innerWidth-180,right:window.innerWidth,top:80,bottom:120};
+ m.style.display='flex';
+ const w=m.offsetWidth||154,h=m.offsetHeight||100;
+ let left=Math.max(8,Math.min(window.innerWidth-w-8,rect.right-w));
+ let top=rect.bottom+6;
+ if(top+h>window.innerHeight-8)top=Math.max(8,rect.top-h-6);
+ m.style.left=left+'px';m.style.top=top+'px';
+}
+  $('mainSearch').onfocus=()=>document.body.classList.add('kb');
+$('mainSearch').onblur=()=>document.body.classList.remove('kb');
+</script></body></html>
